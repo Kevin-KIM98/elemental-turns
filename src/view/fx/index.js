@@ -8,10 +8,11 @@ import * as ice from './ice.js';
 import * as water from './water.js';
 import * as earth from './earth.js';
 import { ELS, SCALE, rng } from './common.js';
+import { spikeRing } from './shared.js';
 
 const MODULES = { lightning, fire, ice, water, earth };
 
-// element: 원소 id, big: 큰 기술 여부, hand: 주인공 손 위치, targets: [{x,y,z,h}] (맞는 순서대로)
+// element: 원소 id, big: 큰 기술 여부, hand: 주인공 손 위치, targets: [{id,x,y,z,h}] (맞는 순서대로)
 // 돌려주는 값: { owner, duration, hitAt: [연출 시작부터 각 대상이 맞는 시각(초)] }
 export function playSkillFx(kit, { element, big, hand, targets, seed }) {
   const fx = MODULES[element];
@@ -46,4 +47,18 @@ export function playDeathFx(kit, { spot, color, seed }) {
   kit.embers(owner, R, el, kit.now, spot, 10, 1, spot.y * 0.5);
   kit.sparks(owner, R, el, kit.now, spot, 10, spot.y);
   return { owner, duration: TIMING.death };
+}
+
+// 빙결이 걸린 적 둘레에 얼음 결정을 세운다(큰 기술이 이미 세운 결정이 없을 때).
+// 결정은 빙결이 풀릴 때 kit.releaseSpikes('ice', id)로 부순다. instant=true면 솟는 동작 없이 바로 선다
+export function playFreezeFx(kit, { spot, id, seed, instant = false }) {
+  const owner = kit.newOwner();
+  const R = rng(seed);
+  const t = instant ? kit.now - 1 : kit.now;
+  spikeRing(kit, { owner }, R, 'ice', { ...spot, id, hitAt: t }, 8, null);
+  if (!instant) {
+    kit.sparks(owner, R, ELS.ice, t, spot, 12, spot.y * 0.5, 0.7);
+    kit.burst(owner, { t0: t, x: spot.x, y: spot.y, z: spot.z + 0.3, color: ELS.ice.glow, size: 1.2 });
+  }
+  return { owner };
 }

@@ -1,4 +1,5 @@
-// 땅 연출. 기본: 바위 던지기 / 큰 기술: 적 둘레에 솟는 바위 가시와 균열(전투가 끝날 때까지 남는다).
+// 땅 연출. 기본: 바위 던지기 / 큰 기술: 적 둘레에 솟는 바위 가시와 균열.
+// 가시는 연출이 끝날 때 가라앉고, 바닥 균열과 그을음은 남는다.
 // 번쩍임이 없는 대신 흔들림이 가장 크다.
 
 import { ELS, rng } from './common.js';
@@ -19,8 +20,9 @@ export function basic(kit, o) {
 export function big(kit, o) {
   const R = rng(o.seed);
   chargeUp(kit, o, EL);
+  const out = o.t0 + o.duration - 0.45; // 여운이 끝날 즈음 가라앉는다
   for (const tg of o.targets) {
-    spikeRing(kit, o, R, 'earth', tg, 8);
+    spikeRing(kit, o, R, 'earth', tg, 8, out);
     kit.strike(o.owner, R, EL, tg.hitAt, tg, true);
     kit.chunks(o.owner, R, tg.hitAt, tg, 4, 1.0, 0.3, ROCK, 1.2);
   }
