@@ -266,7 +266,7 @@ export async function createBattleScreen(root, { onEnd, isBlocked }) {
       started: Boolean(battle), stageId, seed, busy, targetId, syncErrors,
       drawCalls: stage.drawCalls, bloom: stage.bloomOn, lowSpec: stage.lowSpec,
       speed: timeline.speed, timeline: timeline.stats,
-      particles: kit.stats.particles, debris: kit.stats.debris, spikes: kit.stats.spikes, marks: kit.stats.marks, fxClock: kit.now,
+      particles: kit.stats.particles, debris: kit.stats.debris, spikes: kit.stats.spikes, iceHeld: kit.stats.iceHeld, marks: kit.stats.marks, fxClock: kit.now,
     };
     if (!battle) return base;
     return {
@@ -274,6 +274,7 @@ export async function createBattleScreen(root, { onEnd, isBlocked }) {
       turn: battle.turn, outcome: battle.outcome, energy: battle.hero.energy, maxEnergy: battle.hero.maxEnergy,
       heroHp: battle.hero.hp, heroMaxHp: battle.hero.maxHp, upgrades: { ...battle.hero.upgrades },
       enemies: engine.livingEnemies(battle).map((e) => ({ id: e.id, type: e.type, hp: e.hp })),
+      frozen: engine.livingEnemies(battle).filter((e) => e.statuses.freeze).map((e) => e.id),
       shown: { heroHp: vm.hero.hp, enemies: vm.enemies.filter((e) => e.alive).map((e) => ({ id: e.id, hp: e.hp })) },
     };
   }

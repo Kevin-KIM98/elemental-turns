@@ -79,6 +79,7 @@ export function applyEvent(vm, ev, enemyDefs) {
       for (const e of vm.enemies) if (e.alive) tickStatuses(e);
       hero.energy = ev.value;
       hero.energyPenalty = 0;
+      hero.energyDrained = ev.penalty; // 이번 턴에 방해로 줄어든 에너지(화면 표시용, 규칙 상태에는 없다)
       break;
     case 'intent': {
       const unit = findUnit(vm, ev.enemy);

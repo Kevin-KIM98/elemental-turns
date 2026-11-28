@@ -7,7 +7,7 @@
 
 import { applyEvent } from './model.js';
 import { buildCues } from './cues.js';
-import { playSkillFx, playDeathFx } from './fx/index.js';
+import { playSkillFx, playDeathFx, playFreezeFx } from './fx/index.js';
 
 const HERO_ID = 'hero';
 const FLOAT_TIME = 900; // 떠오르는 글자가 보이는 시간(ms, 1배속 기준)
@@ -75,7 +75,20 @@ export function createTimeline({ getModel, data, actors, hud, floaterLayer, bann
     bannerTimer = 0.7;
   }
 
+  // 얼음 결정은 빙결 상태의 모습이다(설계서 10장). 빙결이 걸리면 그 적의 결정을 남긴다.
+  // 큰 기술이 세운 결정이 있으면 그것을 남기고, 없으면(얼음 창) 새로 세운다.
+  // 건너뛰기 중에도 똑같이 해서 "결정이 보이면 얼어 있다"가 늘 맞게 한다
+  function freezeOn(id, quiet) {
+    if (kit.hasSpikes('ice', id)) {
+      kit.holdSpikes('ice', id);
+      return;
+    }
+    playFreezeFx(kit, { spot: actors.spot(id), id, seed: fxSeed, instant: quiet });
+    fxSeed += 1;
+  }
+
   // 결과 한 줄을 화면에 적용한다. quiet=true(건너뛰기)면 값만 옮기고 글자·번쩍임은 생략한다
+  // (얼음 결정처럼 상태를 나타내는 것은 건너뛰기 중에도 맞춰 준다)
   function applyStep(ev, quiet) {
     const vm = getModel();
     applyEvent(vm, ev, enemyDefs);
@@ -106,6 +119,7 @@ export function createTimeline({ getModel, data, actors, hud, floaterLayer, bann
       }
       case 'death':
         if (ev.target !== HERO_ID) {
+          kit.releaseSpikes('ice', ev.target); // 얼어 있던 적이 쓰러지면 결정도 부서진다
           if (!quiet) {
             const fx = playDeathFx(kit, { spot: actors.spot(ev.target), color: actors.colorOf(ev.target), seed: fxSeed });
             fxSeed += 1;
@@ -115,7 +129,12 @@ export function createTimeline({ getModel, data, actors, hud, floaterLayer, bann
         }
         break;
       case 'status':
+        if (ev.status === 'freeze') freezeOn(ev.target, quiet);
         if (!quiet) say(ev.target, statusNames[ev.status] || ev.status, `status st-${ev.status}`);
+        break;
+      case 'status_end':
+        // 빙결이 풀리면(다음 턴 시작·땅 조합) 결정을 부순다
+        if (ev.status === 'freeze') kit.releaseSpikes('ice', ev.target);
         break;
       case 'heal':
         if (!quiet && ev.amount > 0) say(ev.target, `+${ev.amount}`, 'heal');
@@ -170,7 +189,7 @@ export function createTimeline({ getModel, data, actors, hud, floaterLayer, bann
     if (def.kind === 'skill') {
       const fx = playSkillFx(kit, {
         element: def.element, big: def.big, hand: actors.handSpot(),
-        targets: def.targets.map((id) => actors.spot(id)), seed: fxSeed,
+        targets: def.targets.map((id) => ({ ...actors.spot(id), id })), seed: fxSeed,
       });
       fxSeed += 1;
       cue.owners.push(fx.owner);
