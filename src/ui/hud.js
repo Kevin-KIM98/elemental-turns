@@ -1,4 +1,4 @@
-// 조작부(화면 아래 40%): 주인공 HP·보호막·상태, 에너지 구슬, 스킬 버튼 10개, 턴 종료.
+// 조작부(화면 아래 40%): 주인공 HP·보호막·상태, 에너지 구슬, 스킬 버튼 10개, 턴 종료, 2배속(▶▶).
 // 버튼을 누르면 밖에서 받은 함수(onSkill, onEndTurn)만 부른다. 전투 값은 여기서 바꾸지 않는다.
 
 import { ELEMENTS, ELEMENT_ORDER } from '../view/theme.js';
@@ -11,7 +11,7 @@ function el(tag, className, parent, text) {
   return node;
 }
 
-export function createHud(root, { data, onSkill, onEndTurn }) {
+export function createHud(root, { data, onSkill, onEndTurn, onSpeed }) {
   const skills = data.skills.skills;
   const statusNames = Object.fromEntries(
     Object.entries(data.rules.statuses).filter(([, v]) => v && v.name).map(([id, v]) => [id, v.name])
@@ -53,6 +53,18 @@ export function createHud(root, { data, onSkill, onEndTurn }) {
   const endButton = el('button', 'end-turn', actions, '턴 종료');
   endButton.type = 'button';
   endButton.addEventListener('click', () => onEndTurn());
+  // 2배속: 연출 중에도 누를 수 있다
+  const speedButton = el('button', 'speed', actions, '▶▶');
+  speedButton.type = 'button';
+  speedButton.setAttribute('aria-label', '2배속');
+  speedButton.setAttribute('aria-pressed', 'false');
+  let fast = false;
+  speedButton.addEventListener('click', () => {
+    fast = !fast;
+    speedButton.classList.toggle('on', fast);
+    speedButton.setAttribute('aria-pressed', String(fast));
+    onSpeed(fast ? 2 : 1);
+  });
 
   let busy = false;
   let lastUi = null;

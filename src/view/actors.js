@@ -182,10 +182,11 @@ export function createActors({ stage, layer, statusNames, onPick }) {
     const actor = actors.get(id);
     if (actor) actor.pulse = PULSE_TIME;
   }
-  function die(id) {
+  // instant=true(건너뛰기)면 줄어드는 동작 없이 바로 사라진다
+  function die(id, instant = false) {
     const actor = actors.get(id);
-    if (!actor || actor.isHero) return;
-    actor.fade = FADE_TIME;
+    if (!actor || actor.isHero || actor.gone) return;
+    actor.fade = instant ? 0 : FADE_TIME;
     actor.gone = true;
     actor.tag.style.display = 'none';
     actor.tap.style.display = 'none';
@@ -209,6 +210,11 @@ export function createActors({ stage, layer, statusNames, onPick }) {
     const actor = actors.get(id);
     if (!actor) return null;
     return { x: actor.pos.x, z: actor.pos.z, y: actor.height * 0.55, h: actor.height };
+  }
+  // 도형의 색(처치 연출의 파편 색으로 쓴다)
+  function colorOf(id) {
+    const actor = actors.get(id);
+    return actor && actor.materials.length ? actor.materials[0].color.getHex() : 0x3a4570;
   }
   // 주인공이 스킬을 내보내는 손 위치
   function handSpot() {
@@ -276,5 +282,5 @@ export function createActors({ stage, layer, statusNames, onPick }) {
     }
   }
 
-  return { reset, sync, setTarget, flash, lunge, pulse, die, spawn, point, spot, handSpot, update };
+  return { reset, sync, setTarget, flash, lunge, pulse, die, spawn, point, spot, colorOf, handSpot, update };
 }

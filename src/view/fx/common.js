@@ -837,9 +837,12 @@ export function createFxKit(stage, { flashEl = null } = {}) {
     updateScreen();
     stats.particles = particles;
     stats.debris = debrisCount;
+    stats.spikes = spikes.ice.list.filter((x) => x.on).length + spikes.earth.list.filter((x) => x.on).length;
+    stats.marks = scorches.filter((x) => x.on).length;
   }
 
-  const stats = { particles: 0, debris: 0 };
+  // 지금 쓰이고 있는 수(검수용): 입자, 파편, 남아 있는 가시, 바닥 자국
+  const stats = { particles: 0, debris: 0, spikes: 0, marks: 0 };
 
   function advance(dt) {
     now += dt;
