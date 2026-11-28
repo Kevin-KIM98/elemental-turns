@@ -5,7 +5,8 @@
 // 매 프레임 kit.update()가 지금 시각에서 각 기록의 모습을 바로 계산해 그린다(시뮬레이션 없음).
 // - 입자·파편·가시·고리·자국은 미리 만든 풀을 돌려 쓴다(전투 중에 새로 만들지 않는다).
 // - 연출이 끝나거나 건너뛰어지면 finish(owner)로 그 연출의 기록을 풀에 돌려준다.
-// - 얼음 결정·바위 가시·바닥 자국은 전투가 끝날 때 clearField()로 치운다.
+// - 얼음 결정은 빙결 상태와 함께 사라지고, 바위 가시는 연출이 끝나면 가라앉는다.
+// - 새 전투가 시작되면 clearField()로 바닥 자국까지 모두 치운다.
 // - 난수는 고정 시드만 쓴다(같은 시드 = 같은 모양).
 
 const THREE = window.THREE;
@@ -504,7 +505,10 @@ export function createFxKit(stage, { flashEl = null } = {}) {
     }
   }
 
-  /* ----- 솟는 가시(얼음 결정·바위 가시). 전투가 끝날 때까지 남는다 ----- */
+  /* ----- 솟는 가시(얼음 결정·바위 가시) -----
+     가시는 적별 묶음(group)으로 다룬다. out(사라지기 시작하는 시각)이 있으면 그때 사라지고, 없으면 남는다.
+     - 얼음 결정은 빙결 상태의 모습이다: 얼어 있는 적의 결정만 남기고(holdSpikes), 풀리면 부순다(releaseSpikes).
+     - 바위 가시는 연출이 끝날 때 가라앉는다. */
   function makeSpikes(segments, material) {
     const geo = new THREE.ConeGeometry(1, 1, segments);
     geo.translate(0, 0.5, 0);
@@ -515,7 +519,7 @@ export function createFxKit(stage, { flashEl = null } = {}) {
     scene.add(mesh);
     const list = [];
     for (let i = 0; i < MAX_SPIKES; i += 1) list.push({ on: false });
-    return { mesh, list, cursor: 0 };
+    return { mesh, list };
   }
   const spikes = {
     ice: makeSpikes(5, new THREE.MeshStandardMaterial({
@@ -524,12 +528,48 @@ export function createFxKit(stage, { flashEl = null } = {}) {
     })),
     earth: makeSpikes(6, new THREE.MeshStandardMaterial({ color: 0x7a5c40, roughness: 1, flatShading: true })),
   };
-  // o = { kind:'ice'|'earth', t0, x, z, h, r, rx, rz }
+  const SPIKE_OUT = { ice: 0.25, earth: 0.4 }; // 사라지는 데 걸리는 시간(초)
+  // o = { kind:'ice'|'earth', group(적 id), t0, x, z, h, r, rx, rz, out(없으면 남는다) }
   function spike(owner, o) {
     const set = spikes[o.kind];
-    const slot = set.cursor % MAX_SPIKES; // 다 차면 가장 오래된 가시부터 바꾼다
-    set.cursor += 1;
-    Object.assign(set.list[slot], o, { on: true, owner });
+    // 빈 칸을 찾고, 다 찼으면 가장 먼저 솟은 가시를 바꾼다
+    let s = set.list.find((x) => !x.on);
+    if (!s) s = set.list.reduce((old, x) => (x.t0 < old.t0 ? x : old));
+    Object.assign(s, { out: null, burst: false }, o, { on: true, owner });
+  }
+  const alive = (s, group) => s.on && s.group === group && (s.out == null || s.out > now);
+  // 그 적 둘레에 (사라지는 중이 아닌) 가시가 있는가
+  function hasSpikes(kind, group) {
+    return spikes[kind].list.some((s) => alive(s, group));
+  }
+  // 그 적의 가시를 남긴다(빙결이 걸렸을 때)
+  function holdSpikes(kind, group) {
+    for (const s of spikes[kind].list) if (alive(s, group)) s.out = null;
+  }
+  // 그 적의 가시를 지금부터 없앤다(빙결이 풀렸을 때)
+  function releaseSpikes(kind, group) {
+    for (const s of spikes[kind].list) if (alive(s, group)) s.out = now;
+  }
+  // 가시 하나가 사라지기 시작하는 순간: 얼음은 조각이 튀고, 바위는 흙먼지가 인다
+  function burstSpike(kind, s) {
+    const top = s.h * 0.6;
+    if (kind === 'ice') {
+      chunk(0, {
+        t0: now, x: s.x, y: top, z: s.z, vx: Math.sin(s.rx * 9) * 1.4, vy: 2.2 + s.h, vz: Math.cos(s.rz * 9) * 1.4,
+        rx: s.rx * 5, ry: s.rz * 7, rz: 0, wx: 7, wy: -6, wz: 5, life: 0.7, s: 0.9 * SCALE, c: 0xc8eeff,
+      });
+      for (let i = 0; i < 2; i += 1) {
+        particle(0, {
+          t0: now, x: s.x, y: top * (0.5 + 0.5 * i), z: s.z, vx: (i ? 1 : -1) * 0.8, vy: 1.6, vz: 0.4,
+          life: 0.45, size: 0.22 * SCALE, r: 0.8, g: 0.95, b: 1, gv: 3,
+        });
+      }
+    } else {
+      particle(0, {
+        t0: now, x: s.x, y: 0.1, z: s.z, vx: Math.sin(s.rx * 9) * 0.6, vy: 0.9, vz: Math.cos(s.rz * 9) * 0.6,
+        life: 0.6, size: 0.3 * SCALE, r: 0.75, g: 0.6, b: 0.42, gv: 0,
+      });
+    }
   }
   function updateSpikes() {
     for (const kind of ['ice', 'earth']) {
@@ -537,12 +577,27 @@ export function createFxKit(stage, { flashEl = null } = {}) {
       for (let i = 0; i < MAX_SPIKES; i += 1) {
         const s = set.list[i];
         let g = 0;
+        let sink = 0;
         if (s.on) {
           const tau = now - s.t0;
           g = tau < 0 ? 0 : pop(Math.min(1, tau / 0.14));
+          if (s.out != null && now >= s.out) {
+            const k = (now - s.out) / SPIKE_OUT[kind];
+            if (k >= 1) {
+              s.on = false;
+              g = 0;
+            } else {
+              if (!s.burst) {
+                s.burst = true;
+                if (g > 0) burstSpike(kind, s);
+              }
+              if (kind === 'ice') g *= 1 - k * k; // 부서지며 줄어든다
+              else sink = k * k; // 땅속으로 가라앉는다
+            }
+          }
         }
         if (g > 0) {
-          dObj.position.set(s.x, -0.05, s.z);
+          dObj.position.set(s.x, -0.05 - s.h * sink, s.z);
           dObj.rotation.set(s.rx, 0, s.rz);
           dObj.scale.set(s.r * g, s.h * g, s.r * g);
         } else {
@@ -838,18 +893,19 @@ export function createFxKit(stage, { flashEl = null } = {}) {
     stats.particles = particles;
     stats.debris = debrisCount;
     stats.spikes = spikes.ice.list.filter((x) => x.on).length + spikes.earth.list.filter((x) => x.on).length;
+    stats.iceHeld = spikes.ice.list.filter((x) => x.on && x.out == null).length;
     stats.marks = scorches.filter((x) => x.on).length;
   }
 
-  // 지금 쓰이고 있는 수(검수용): 입자, 파편, 남아 있는 가시, 바닥 자국
-  const stats = { particles: 0, debris: 0, spikes: 0, marks: 0 };
+  // 지금 쓰이고 있는 수(검수용): 입자, 파편, 가시(사라지는 중인 것 포함), 남아 있을 얼음 결정, 바닥 자국
+  const stats = { particles: 0, debris: 0, spikes: 0, iceHeld: 0, marks: 0 };
 
   function advance(dt) {
     now += dt;
   }
 
   // 연출 하나를 끝낸다(다 재생됐거나 건너뛰었을 때).
-  // 날아다니던 것은 풀에 돌려주고, 남아야 하는 것(가시·자국)은 다 자란 모습으로 둔다.
+  // 날아다니던 것은 풀에 돌려주고, 남아야 하는 것(얼어 있는 적의 결정·바닥 자국)은 다 자란 모습으로 둔다.
   function finish(owner) {
     for (const p of parts) if (p.on && p.owner === owner) p.on = false;
     for (const d of debris) if (d.on && d.owner === owner) d.on = false;
@@ -864,13 +920,20 @@ export function createFxKit(stage, { flashEl = null } = {}) {
     if (circleRec && circleRec.owner === owner) circleRec = null;
     if (handRec && handRec.owner === owner) handRec = null;
     bursts = bursts.filter((x) => x.owner !== owner);
+    // 가시: 사라질 예정이던 것은 지금 사라지고, 남을 것은 다 자란 모습으로 둔다
     const past = now - 60;
-    for (const kind of ['ice', 'earth']) for (const s of spikes[kind].list) if (s.on && s.owner === owner) s.t0 = Math.min(s.t0, past);
+    for (const kind of ['ice', 'earth']) {
+      for (const s of spikes[kind].list) {
+        if (!s.on || s.owner !== owner) continue;
+        if (s.out != null) s.out = Math.min(s.out, now);
+        else s.t0 = Math.min(s.t0, past);
+      }
+    }
     for (const a of scorches) if (a.on && a.owner === owner) a.t0 = Math.min(a.t0, now);
     for (const c of cracks) if (c.on && c.owner === owner) c.t0 = Math.min(c.t0, now);
   }
 
-  // 전투가 끝나면 무대를 깨끗이 치운다(얼음 결정·바위 가시·균열 포함)
+  // 새 전투가 시작될 때 무대를 깨끗이 치운다(얼음 결정·바위 가시·균열·그을음 포함)
   function clearField() {
     for (const p of parts) p.on = false;
     for (const d of debris) d.on = false;
@@ -908,7 +971,8 @@ export function createFxKit(stage, { flashEl = null } = {}) {
   return {
     get now() { return now; },
     stats, advance, update, finish, clearField, resize, setLowSpec, newOwner,
-    particle, chunk, ring, mark, bolt, column, spike, projectile, circle, hand, burst, light, flash, shake, camera,
+    particle, chunk, ring, mark, bolt, column, spike, hasSpikes, holdSpikes, releaseSpikes,
+    projectile, circle, hand, burst, light, flash, shake, camera,
     sparks, embers, fireUp, chunks, strike,
   };
 }

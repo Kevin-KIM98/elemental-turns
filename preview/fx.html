@@ -23,8 +23,8 @@
   .fx-info{flex:0 0 auto;min-height:calc(var(--u)*84);font-size:calc(var(--u)*24);line-height:1.35;color:#c8d0f0}
   .fx-info b{color:#F4FAFF}
   .fx-opts{flex:0 0 auto;display:flex;gap:calc(var(--u)*10);height:calc(var(--u)*100);min-height:48px}
-  .fx-opts button{flex:1 1 0;min-height:48px;border-radius:calc(var(--u)*16);border:calc(var(--u)*3) solid #5a66a8;
-                  background:#222a58;font-size:calc(var(--u)*26);font-weight:800}
+  .fx-opts button{flex:1 1 0;min-width:0;min-height:48px;padding:0;border-radius:calc(var(--u)*16);border:calc(var(--u)*3) solid #5a66a8;
+                  background:#222a58;font-size:calc(var(--u)*24);font-weight:800}
   .fx-opts button.on{border-color:#FFB45A;color:#FFB45A}
 </style>
 </head>
@@ -38,7 +38,7 @@
   import { createStage } from '../src/view/stage.js';
   import { createActors } from '../src/view/actors.js';
   import { createFxKit, MAX_PARTICLES, MAX_DEBRIS } from '../src/view/fx/common.js';
-  import { playSkillFx, playDeathFx } from '../src/view/fx/index.js';
+  import { playSkillFx, playDeathFx, playFreezeFx } from '../src/view/fx/index.js';
   import { ELEMENTS, ELEMENT_ORDER } from '../src/view/theme.js';
   import { loadData } from '../src/data.js';
 
@@ -66,6 +66,7 @@
   const actors = createActors({ stage, layer: labels, statusNames: {}, onPick() {} });
 
   const TYPES = ['golem_ice', 'shade', 'imp_fire'];
+  const FROZEN = 'e2'; // 미리보기에서 빙결에 걸리는 적
   let count = Math.max(1, Math.min(3, Number(params.get('n')) || 3));
   let speed = 1;
   let seed = 1;
@@ -89,10 +90,21 @@
     const ids = big ? TYPES.slice(0, count).map((_, i) => `e${i + 1}`) : [count >= 2 ? 'e2' : 'e1']; // 기본 스킬은 가운데 적에게
     seed += 1;
     actors.pulse('hero');
-    const fx = playSkillFx(kit, { element: skill.element, big, hand: actors.handSpot(), targets: ids.map((id) => actors.spot(id)), seed });
-    ids.forEach((id, i) => pending.push({ at: kit.now + fx.hitAt[i], id }));
+    const fx = playSkillFx(kit, { element: skill.element, big, hand: actors.handSpot(), targets: ids.map((id) => ({ ...actors.spot(id), id })), seed });
+    // 얼음 스킬은 가운데 적(e2)만 빙결에 걸린 것으로 친다: 맞는 순간 그 적의 결정을 남긴다
+    ids.forEach((id, i) => pending.push({ at: kit.now + fx.hitAt[i], id, freeze: skill.element === 'ice' && id === FROZEN }));
     info.innerHTML = `<b>${skill.name}</b> · ${big ? '큰 기술' : '기본 스킬'} · 길이 ${fx.duration}초 · 명중 ${fx.hitAt.map((t) => t.toFixed(2)).join(', ')}초`;
     return fx;
+  }
+
+  // 빙결 걸기: 결정이 이미 있으면 남기고, 없으면 새로 세운다(게임의 재생기와 같은 방식)
+  function freeze(id) {
+    if (kit.hasSpikes('ice', id)) kit.holdSpikes('ice', id);
+    else { seed += 1; playFreezeFx(kit, { spot: actors.spot(id), id, seed }); }
+  }
+  // 빙결 풀기: 그 적의 결정을 부순다
+  function thaw(id) {
+    kit.releaseSpikes('ice', id);
   }
 
   // 조작부
@@ -113,10 +125,12 @@
   const opts = el('div', 'fx-opts', panel);
   const countBtn = el('button', '', opts, `적 ${count}`);
   const speedBtn = el('button', '', opts, '1배속');
+  const freezeBtn = el('button', '', opts, '빙결');
   const deathBtn = el('button', '', opts, '처치');
   const clearBtn = el('button', '', opts, '치우기');
   countBtn.addEventListener('click', () => { count = (count % 3) + 1; countBtn.textContent = `적 ${count}`; setup(); });
   speedBtn.addEventListener('click', () => { speed = speed === 1 ? 2 : 1; speedBtn.textContent = `${speed}배속`; speedBtn.classList.toggle('on', speed === 2); });
+  freezeBtn.addEventListener('click', () => { if (kit.hasSpikes('ice', FROZEN)) thaw(FROZEN); else freeze(FROZEN); });
   deathBtn.addEventListener('click', () => { seed += 1; playDeathFx(kit, { spot: actors.spot('e1'), color: 0x2e2646, seed }); });
   clearBtn.addEventListener('click', () => setup());
 
@@ -137,6 +151,7 @@
     pending = pending.filter((p) => {
       if (kit.now < p.at) return true;
       actors.flash(p.id, 0.22);
+      if (p.freeze) freeze(p.id);
       return false;
     });
     actors.update(dt, time);
@@ -160,10 +175,11 @@
 
   // 검수·영상 캡처용
   window.__fx = {
-    play, frame, setup,
+    play, frame, setup, freeze, thaw,
     setCount(n) { count = n; setup(); },
     stats: () => ({
       particles: kit.stats.particles, debris: kit.stats.debris, maxParticles: MAX_PARTICLES, maxDebris: MAX_DEBRIS,
+      spikes: kit.stats.spikes, iceHeld: kit.stats.iceHeld,
       drawCalls: stage.drawCalls, bloom: stage.bloomOn,
     }),
   };

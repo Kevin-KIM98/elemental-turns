@@ -81,6 +81,7 @@ export function createHud(root, { data, onSkill, onEndTurn, onSpeed }) {
       const turns = hero.statuses[id].turns;
       chips.push(`<span class="chip st-${id}">${statusNames[id]}${turns != null ? ` ${turns}` : ''}</span>`);
     }
+    if (hero.energyDrained > 0) chips.push(`<span class="chip st-drain">에너지 방해 −${hero.energyDrained}</span>`); // 이번 턴에 구슬이 꺼져 있는 이유
     if (hero.energyPenalty > 0) chips.push(`<span class="chip st-drain">다음 턴 에너지 −${hero.energyPenalty}</span>`);
     const html = chips.join('');
     if (heroChips.innerHTML !== html) heroChips.innerHTML = html;

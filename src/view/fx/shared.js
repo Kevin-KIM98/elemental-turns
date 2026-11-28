@@ -34,10 +34,11 @@ export function chargeUp(kit, o, el) {
 }
 
 // 적 둘레에 가시를 솟게 한다(얼음 결정·바위 가시).
-// 원본은 적이 서 있던 자리 한가운데에 가장 큰 가시가 솟지만, 게임에서는 적이 살아남고
-// 가시가 전투 끝까지 남으므로 적을 가리지 않게 둘레에 세운다.
+// 원본은 적이 서 있던 자리 한가운데에 가장 큰 가시가 솟지만, 게임에서는 적이 살아남으므로
+// 적을 가리지 않게 둘레에 세운다.
 // 카메라 쪽(앞)은 낮게, 뒤쪽은 높게 해서 적이 계속 보이게 한다.
-export function spikeRing(kit, o, R, kind, tg, count) {
+// tg.id로 적별 묶음을 만든다. out: 사라지기 시작하는 시각(없으면 남는다)
+export function spikeRing(kit, o, R, kind, tg, count, out = null) {
   const gr = (a, b) => a + R() * (b - a);
   const icy = kind === 'ice';
   for (let i = 0; i < count; i += 1) {
@@ -48,7 +49,7 @@ export function spikeRing(kit, o, R, kind, tg, count) {
     const r = h * (icy ? gr(0.12, 0.17) : gr(0.2, 0.3));
     const tilt = gr(0.15, 0.45);
     kit.spike(o.owner, {
-      kind, t0: tg.hitAt + gr(0, 0.12), x: tg.x + Math.cos(a) * d, z: tg.z + Math.sin(a) * d,
+      kind, group: tg.id, out, t0: tg.hitAt + gr(0, 0.12), x: tg.x + Math.cos(a) * d, z: tg.z + Math.sin(a) * d,
       h, r, rx: Math.sin(a) * tilt, rz: -Math.cos(a) * tilt,
     });
   }
