@@ -31,10 +31,9 @@
   position: absolute; left: calc(var(--u) * 12); right: calc(var(--u) * 12); top: calc(var(--u) * 12);
   display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
 }
-.stage-btn {
-  pointer-events: auto; min-height: 48px; padding: 0 calc(var(--u) * 22);
-  font-size: calc(var(--u) * 26); font-weight: 800;
-  border-radius: calc(var(--u) * 14); border: calc(var(--u) * 3) solid #5a66a8; background: rgba(20, 26, 58, .85);
+.stage-label {
+  padding: calc(var(--u) * 12) calc(var(--u) * 18); font-size: calc(var(--u) * 28); font-weight: 800;
+  border-radius: calc(var(--u) * 14); background: rgba(11, 16, 38, .6);
 }
 .turn-label {
   padding: calc(var(--u) * 12) calc(var(--u) * 18); font-size: calc(var(--u) * 28); font-weight: 800;
@@ -176,33 +175,63 @@
 }
 .speed.on { border-color: #FFB45A; background: #4a3a1a; color: #FFB45A; }
 
-/* ---------- 승리·패배 창, 스테이지 고르기 ---------- */
-.result {
-  position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
-  background: rgba(5, 8, 22, .74);
-}
-.result .panel {
-  width: calc(var(--u) * 610); box-sizing: border-box; padding: calc(var(--u) * 36); text-align: center;
-  border-radius: calc(var(--u) * 28); border: calc(var(--u) * 3) solid #3a4580; background: #141a3a;
-}
-.result .title { margin: 0; font-size: calc(var(--u) * 72); line-height: 1.2; }
-.result[data-mode="victory"] .title { color: #FFD25A; }
-.result[data-mode="defeat"] .title { color: #FF8A7A; }
-.result[data-mode="menu"] .title { font-size: calc(var(--u) * 48); }
-.result .sub { margin: calc(var(--u) * 12) 0 calc(var(--u) * 28); font-size: calc(var(--u) * 27); color: #c8d0f0; word-break: keep-all; }
-.result .main-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 14); }
-.result .btn {
-  min-height: 48px; min-width: 48px; padding: 0 calc(var(--u) * 28);
-  font-size: calc(var(--u) * 30); font-weight: 800;
-  border-radius: calc(var(--u) * 14); border: calc(var(--u) * 3) solid #5a66a8; background: #222a58;
-}
-.result .btn.primary { border-color: #FFB45A; background: #FFB45A; color: #1a1030; }
-.result .pick-label { margin: calc(var(--u) * 30) 0 calc(var(--u) * 12); font-size: calc(var(--u) * 24); color: #9aa4d0; }
-.result .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 12); }
-.result .btn.stage { padding: 0; }
-.result .btn.stage.current { border-color: #FFB45A; }
-
 .game-notice {
   position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
   padding: 24px; text-align: center; font-size: 16px; line-height: 1.6; background: #0B1026;
 }
+
+/* ---------- 타이틀·보상·패배·전체 클리어 화면 ---------- */
+.screen {
+  position: absolute; inset: 0; z-index: 12; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(var(--u) * 60) calc(var(--u) * 44); text-align: center;
+}
+.title-screen { background: radial-gradient(circle at 50% 28%, #1f2d6e, #0B1026 72%); }
+.reward-screen, .outcome-screen { background: rgba(5, 8, 22, .88); }
+
+.screen .btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 6);
+  min-height: 48px; padding: calc(var(--u) * 24) calc(var(--u) * 28);
+  font-size: calc(var(--u) * 36); font-weight: 800; line-height: 1.2;
+  border-radius: calc(var(--u) * 20); border: calc(var(--u) * 3) solid #5a66a8; background: #222a58;
+}
+.screen .btn.primary { border-color: #FFB45A; background: #FFB45A; color: #1a1030; }
+.screen .btn.danger { border-color: #FF6B5A; background: #5a1f24; }
+.screen .btn-info { font-size: calc(var(--u) * 24); font-weight: 700; opacity: .8; }
+
+.title-dots { display: flex; gap: calc(var(--u) * 18); margin-bottom: calc(var(--u) * 40); }
+.title-dots i { width: calc(var(--u) * 30); height: calc(var(--u) * 30); border-radius: 50%; }
+.title-name { margin: 0; font-size: calc(var(--u) * 100); font-weight: 900; line-height: 1.15; letter-spacing: calc(var(--u) * -2); }
+.title-sub { margin: calc(var(--u) * 12) 0 calc(var(--u) * 100); font-size: calc(var(--u) * 30); color: #9aa4d0; letter-spacing: calc(var(--u) * 6); }
+.title-buttons { display: flex; flex-direction: column; gap: calc(var(--u) * 20); width: 100%; max-width: calc(var(--u) * 520); }
+.title-confirm { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 28); width: 100%; }
+.title-confirm p { margin: 0; font-size: calc(var(--u) * 30); font-weight: 700; word-break: keep-all; }
+.title-note { min-height: 1em; margin: calc(var(--u) * 40) 0 0; font-size: calc(var(--u) * 22); line-height: 1.5; color: #9aa4d0; word-break: keep-all; }
+
+.reward-title { margin: 0; font-size: calc(var(--u) * 68); line-height: 1.2; color: #FFD25A; }
+.reward-sub { margin: calc(var(--u) * 12) 0 0; font-size: calc(var(--u) * 28); color: #c8d0f0; }
+.reward-ask { margin: calc(var(--u) * 48) 0 calc(var(--u) * 22); font-size: calc(var(--u) * 30); font-weight: 700; }
+.reward-cards { display: flex; flex-direction: column; gap: calc(var(--u) * 20); width: 100%; }
+.reward-card {
+  position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 8);
+  min-height: 48px; padding: calc(var(--u) * 26) calc(var(--u) * 28) calc(var(--u) * 26) calc(var(--u) * 46); text-align: left;
+  border-radius: calc(var(--u) * 22); border: calc(var(--u) * 3) solid var(--el);
+  background: #161d42; box-shadow: inset calc(var(--u) * 16) 0 0 var(--el);
+}
+.reward-card:disabled { opacity: .5; }
+.card-tag { position: absolute; right: calc(var(--u) * 24); top: calc(var(--u) * 22); font-size: calc(var(--u) * 22); font-weight: 800; color: var(--el); }
+.card-title { font-size: calc(var(--u) * 40); font-weight: 900; line-height: 1.2; }
+.card-desc { font-size: calc(var(--u) * 26); line-height: 1.35; color: #c8d0f0; word-break: keep-all; }
+
+.outcome-title { margin: 0; font-size: calc(var(--u) * 92); line-height: 1.2; }
+.outcome-screen[data-mode="defeat"] .outcome-title { color: #FF8A7A; }
+.outcome-screen[data-mode="clear"] .outcome-title { color: #FFD25A; }
+.outcome-sub { margin: calc(var(--u) * 20) 0 calc(var(--u) * 64); font-size: calc(var(--u) * 30); line-height: 1.5; color: #c8d0f0; word-break: keep-all; white-space: pre-line; }
+
+/* 스킬 버튼의 강화 표시(+1 ~ +3) */
+.skill .up {
+  position: absolute; right: calc(var(--u) * 6); bottom: calc(var(--u) * 5);
+  padding: 0 calc(var(--u) * 7); border-radius: calc(var(--u) * 8);
+  background: #0B1026; color: #FFD25A; font-size: calc(var(--u) * 19); font-weight: 800; line-height: 1.4;
+}
+.skill .up:empty { display: none; }

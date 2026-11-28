@@ -44,8 +44,9 @@ export function createHud(root, { data, onSkill, onEndTurn, onSpeed }) {
       const aff = el('span', 'aff', button);
       el('span', 'name', button, skill.name);
       const cd = el('span', 'cd', button);
+      const up = el('span', 'up', button); // 강화 횟수(+1 ~ +3)
       button.addEventListener('click', () => onSkill(skill.id));
-      buttons.set(skill.id, { button, cd, aff, skill });
+      buttons.set(skill.id, { button, cd, aff, up, skill });
     }
   }
 
@@ -95,18 +96,19 @@ export function createHud(root, { data, onSkill, onEndTurn, onSpeed }) {
     if (!lastUi) return;
     for (const [id, item] of buttons) {
       const state = lastUi.skills[id];
-      const { button, cd, aff } = item;
+      const { button, cd, aff, up } = item;
       button.disabled = busy || lastUi.ended || !state.ok;
       button.classList.toggle('cooling', state.cooldownLeft > 0);
       button.classList.toggle('no-energy', state.reason === 'energy');
       cd.textContent = state.cooldownLeft > 0 ? `대기 ${state.cooldownLeft}` : '';
+      up.textContent = state.upgrade > 0 && state.cooldownLeft === 0 ? `+${state.upgrade}` : '';
       aff.textContent = state.affinity === 'strong' ? '▲' : state.affinity === 'weak' ? '▼' : '';
       aff.className = `aff ${state.affinity}`;
     }
     endButton.disabled = busy || lastUi.ended;
   }
 
-  // ui = { ended, skills: { id: { ok, reason, cooldownLeft, affinity } } }
+  // ui = { ended, skills: { id: { ok, reason, cooldownLeft, affinity, upgrade } } }
   function render(ui) {
     lastUi = ui;
     applyButtons();
