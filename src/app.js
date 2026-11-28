@@ -233,7 +233,8 @@ export async function startApp(root) {
     fpsFrames = 0;
   }
   function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    // 첫 프레임은 시각이 앞설 수 있어서 0 아래로 내려가지 않게 한다
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     time += dt;
     kit.advance(dt * timeline.speed); // 연출 시계(2배속이면 두 배로 흐른다)

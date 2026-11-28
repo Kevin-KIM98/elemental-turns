@@ -91,6 +91,9 @@ export function createStage(canvas, wrap, { bloom = true, dimFloor = false } = {
     camera.rotation.z += shakeOffset.x * 0.012;
     camera.updateMatrixWorld();
   }
+  // 첫 그리기 전에도 project()가 맞는 자리를 돌려주게, 카메라 계산을 미리 한 번 해 둔다
+  // (하지 않으면 전투 시작 첫 프레임에 적 이름표가 엉뚱한 곳에 뜬다)
+  applyCamera();
 
   const floorTex = makeGridTexture(dimFloor);
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
@@ -147,6 +150,7 @@ export function createStage(canvas, wrap, { bloom = true, dimFloor = false } = {
     }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    applyCamera();
   }
 
   // 블룸을 켜면 한 프레임에 여러 번 그리므로, 그리기 호출 수는 프레임 단위로 직접 센다
