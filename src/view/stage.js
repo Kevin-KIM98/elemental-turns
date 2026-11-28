@@ -27,22 +27,23 @@ function pixelRatio() {
 }
 
 // 격자 한 칸짜리 무늬(자리표시). 바닥 타일 이미지는 M5에서 입힌다
-function makeGridTexture() {
+function makeGridTexture(dim) {
   const size = 128;
   const line = 4;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d');
-  g.fillStyle = COLORS.floor;
+  g.fillStyle = dim ? COLORS.floorDim : COLORS.floor;
   g.fillRect(0, 0, size, size);
-  g.fillStyle = COLORS.grid;
+  g.fillStyle = dim ? COLORS.gridDim : COLORS.grid;
   g.fillRect(0, 0, size, line);
   g.fillRect(0, 0, line, size);
   return new THREE.CanvasTexture(c);
 }
 
 // canvas: 그릴 캔버스, wrap: 캔버스가 꽉 채우는 영역(크기 기준)
-export function createStage(canvas, wrap, { bloom = true } = {}) {
+// dimFloor: 바닥을 어둡게(원소 연출의 빛이 살도록)
+export function createStage(canvas, wrap, { bloom = true, dimFloor = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -53,10 +54,45 @@ export function createStage(canvas, wrap, { bloom = true } = {}) {
 
   // 고정 카메라: 주인공이 왼쪽 아래, 적이 오른쪽 위에 보이는 구도
   const camera = new THREE.PerspectiveCamera(40, 720 / 768, 0.1, 120);
-  camera.position.set(0.5, 6.0, 9.8);
-  camera.lookAt(0.1, 0.8, -0.1);
+  const camPos = new THREE.Vector3(0.5, 6.0, 9.8);
+  const camLook = new THREE.Vector3(0.1, 0.8, -0.1);
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
 
-  const floorTex = makeGridTexture();
+  // 큰 기술 때만 카메라가 다가갔다 빠진다(push 0~1, 다가갈 곳 x·z). 흔들림은 화면 좌우·상하 값
+  const shot = { push: 0, x: 0, z: 0 };
+  const shakeOffset = { x: 0, y: 0 };
+  const lookNow = new THREE.Vector3();
+  function setShot(push, x, z) {
+    shot.push = push;
+    shot.x = x;
+    shot.z = z;
+  }
+  function setShake(x, y) {
+    shakeOffset.x = x;
+    shakeOffset.y = y;
+  }
+  function applyCamera() {
+    const k = shot.push;
+    lookNow.set(
+      camLook.x + (shot.x - camLook.x) * 0.45 * k,
+      camLook.y,
+      camLook.z + (shot.z - camLook.z) * 0.45 * k
+    );
+    const dist = 1 - 0.1 * k;
+    camera.position.set(
+      lookNow.x + (camPos.x - camLook.x) * dist,
+      lookNow.y + (camPos.y - camLook.y) * dist,
+      lookNow.z + (camPos.z - camLook.z) * dist
+    );
+    camera.lookAt(lookNow);
+    camera.position.x += shakeOffset.x * 0.5;
+    camera.position.y += shakeOffset.y * 0.5;
+    camera.rotation.z += shakeOffset.x * 0.012;
+    camera.updateMatrixWorld();
+  }
+
+  const floorTex = makeGridTexture(dimFloor);
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
   floorTex.repeat.set(FLOOR_SIZE, FLOOR_SIZE);
   floorTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -118,6 +154,7 @@ export function createStage(canvas, wrap, { bloom = true } = {}) {
   let drawCalls = 0;
 
   function render() {
+    applyCamera();
     renderer.info.reset();
     if (bloomOn) composer.render();
     else renderer.render(scene, camera);
@@ -153,7 +190,7 @@ export function createStage(canvas, wrap, { bloom = true } = {}) {
   }
 
   return {
-    renderer, scene, camera, resize, render, project, setBloom, watchFps,
+    renderer, scene, camera, resize, render, project, setBloom, watchFps, setShot, setShake,
     get bloomOn() { return bloomOn; },
     get drawCalls() { return drawCalls; },
     get lowSpec() { return lowSpec; },
