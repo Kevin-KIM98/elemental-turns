@@ -1,10 +1,23 @@
 # 진행 기록
 
-- 현재 단계: **M1 (전투 규칙, 화면 없음) — 완료** / 다음: **M2 (전투 화면, 도형 자리표시) — 시작 전**
-- 다음 할 일: M1을 `main`에 올린다(PR) → M2 계획 제시 → 영주 "적용" → 구현
-- 결정 대기: 없음
+- 현재 단계: **M2 (전투 화면, 도형 자리표시) — 미리보기 완성, 영주 "적용" 대기**
+- 다음 할 일: 영주가 미리보기를 확인 → "적용"하면 `index.html`·`src/main.js`를 전투 화면으로 바꾸고 `m2: 전투 화면(자리표시)` 커밋 → PR → 폰에서 한 판
+- 결정 대기: 미리보기 화면 승인
 - 게임 주소: https://kevin-kim98.github.io/elemental-turns/ (`main`에 올라가면 1~2분 뒤 자동 배포)
 - 일하는 흐름: 작업 브랜치에 커밋 → PR → `main` 머지 → Pages 자동 배포
+
+## M2 미리보기 (2026-11-28)
+- 여는 법: 로컬 서버를 띄우고 `http://localhost:8000/preview/battle.html` (옵션: `?stage=7`, `?seed=5`, `?bloom=0`)
+- `index.html`과 `src/main.js`는 아직 M0 그대로다(빈 무대). 전투 화면은 `src/app.js`가 만들고 미리보기 페이지가 그것을 불러온다.
+- 적용할 때 할 일: `index.html`에 `src/ui/ui.css`와 `vendor/three-bloom.js`를 연결하고, `src/main.js`를 `startApp` 호출로 바꾼다. `preview/battle.html`은 본 화면과 같아지므로 지운다.
+- 확인한 것(헤드리스 브라우저가 실제 버튼을 누름)
+  - 스테이지 1·3·7을 375×812에서 끝까지 플레이 → 승리 창
+  - 375×812에서 버튼 15개 모두 화면 안, 최소 높이 48px, 적 이름표 겹침 없음
+  - 재생 중에는 모든 버튼이 잠기고, 그때 누른 버튼·키는 무시됨
+  - 적 탭으로 대상 변경, 에너지 0이면 스킬 잠김, 큰 기술 "대기 3" 표시, 패배 창 → [다시 도전], 스테이지 고르기, 키보드
+  - 콘솔 오류 0건, 화면·규칙 어긋남 0건, 그리기 호출 최대 30(상한 150), 테스트 50개 통과
+- 확인 못 한 것: 실제 폰에서의 속도와 손맛(영주 확인). 헤드리스 브라우저의 속도는 폰과 다르다.
+- 만들면서 고친 것: 패배로 끝난 순간 보스의 예고가 화면과 규칙에서 달랐다(전투가 끝나면 새 예고가 없어서). 어긋남 검사가 끝난 전투의 예고는 비교하지 않게 하고 테스트를 추가했다.
 
 ## M1 완료 확인 (2026-11-28)
 - [x] `node --test tests/*.test.mjs` 전부 통과 (46개)
@@ -32,9 +45,13 @@
 | `index.html`, `src/main.js` | 빈 3D 무대(격자 바닥 자리표시·조명·고정 카메라). M2에서 무대 코드는 `src/view/stage.js`로 옮긴다 |
 | `data/` | `rules.json`(공통 숫자), `skills.json`, `enemies.json`, `stages.json`, `rewards.json` |
 | `src/battle/` | `engine.js`(전투 규칙), `ai.js`(적 패턴·예고), `rng.js`(고정 시드 난수) |
-| `tests/` | `battle.test.mjs`(규칙 테스트 46개), `load-data.mjs`(데이터 읽기 도우미) |
+| `tests/` | `battle.test.mjs`(규칙 테스트 46개), `view-model.test.mjs`(화면 모델 4개), `load-data.mjs`(데이터 읽기 도우미) |
 | `package.json` | Node가 `src/*.js`를 모듈로 읽게 하는 설정(설치할 라이브러리 없음) |
-| `src/view/fx`, `src/ui`, `tools`, `preview`, `assets/incoming`, `assets/sfx` | 빈 폴더(`.gitkeep`만 있음) |
+| `src/app.js`, `src/data.js` | 전투 화면 전체를 묶는 곳(입력 → 규칙 → 재생), 데이터 읽기 |
+| `src/view/` | `stage.js`(무대·블룸), `actors.js`(도형·이름표), `timeline.js`(재생기), `model.js`(화면 모델), `theme.js`(색·문구) |
+| `src/ui/` | `hud.js`(조작부), `result.js`(승패 창·임시 스테이지 고르기), `ui.css` |
+| `preview/battle.html` | 전투 화면 미리보기(적용하면 지운다) |
+| `src/view/fx`, `tools`, `assets/incoming`, `assets/sfx` | 빈 폴더(`.gitkeep`만 있음) |
 
 ## 기록
 - 2026-11-27 설계서·작업지시서 초안 작성. 저장소 생성(공개), 이름 `elemental-turns` 확정. 문서·고정 라이브러리·스프라이트·참고 장면을 첫 커밋으로 넣음.
@@ -42,3 +59,4 @@
 - 2026-11-27 M0 구현. `index.html` + `src/main.js`로 빈 3D 무대를 띄우고 폴더 구조를 만듦. 헤드리스 브라우저로 콘솔 오류 0건 확인. 바닥은 코드로 그린 격자 무늬(처음에 쓴 1픽셀 격자선은 거의 안 보여서 교체).
 - 2026-11-28 PR #1을 `main`에 머지. 영주가 Pages를 켬(`main` / root). 게임 주소에서 로컬과 같은 격자 바닥 화면을 확인하고 M0을 마침.
 - 2026-11-28 M1 구현. 설계서 4-6(세부 규칙 7가지)을 먼저 보충하고 데이터 5개·규칙 코드 3개·테스트 46개를 만듦. 테스트 명령을 `node --test tests/*.test.mjs`로 바꿈(`node --test tests/`는 Node 22에서 폴더를 파일로 읽으려다 실패). 처음 돌렸을 때 실패 4건은 모두 테스트 쪽 기대값 실수(턴 종료 보호막을 빼먹음 등)여서 테스트를 고침.
+- 2026-11-28 PR #2(M1)를 `main`에 머지. M2 미리보기(`preview/battle.html`)를 만들고 헤드리스 브라우저로 스테이지 1·3·7을 끝까지 플레이해 확인.

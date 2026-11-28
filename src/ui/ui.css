@@ -1,0 +1,194 @@
+/* 전투 화면 모양. 크기는 전부 --u 단위로 쓴다(--u = 화면 폭 ÷ 720, app.js가 정한다).
+   그래서 세로 720×1280 기준 그림이 어떤 화면에서도 같은 비율로 커지고 작아진다.
+   버튼은 작은 폰에서도 손가락으로 눌리게 min-height 48px을 따로 둔다. */
+
+.game {
+  --u: 0.5px;
+  position: absolute; inset: 0; overflow: hidden;
+  color: #F4FAFF;
+  font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.game [hidden] { display: none !important; }
+.game button { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.game button:disabled { cursor: default; }
+
+/* ---------- 위 60%: 3D 무대 ---------- */
+.stage-wrap { position: absolute; left: 0; top: 0; width: 100%; height: 60%; overflow: hidden; }
+.stage-wrap canvas { width: 100%; height: 100%; display: block; }
+.labels, .floaters { position: absolute; inset: 0; pointer-events: none; }
+
+.topbar {
+  position: absolute; left: calc(var(--u) * 12); right: calc(var(--u) * 12); top: calc(var(--u) * 12);
+  display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+}
+.stage-btn {
+  pointer-events: auto; min-height: 48px; padding: 0 calc(var(--u) * 22);
+  font-size: calc(var(--u) * 26); font-weight: 800;
+  border-radius: calc(var(--u) * 14); border: calc(var(--u) * 3) solid #5a66a8; background: rgba(20, 26, 58, .85);
+}
+.turn-label {
+  padding: calc(var(--u) * 12) calc(var(--u) * 18); font-size: calc(var(--u) * 28); font-weight: 800;
+  border-radius: calc(var(--u) * 14); background: rgba(11, 16, 38, .6);
+}
+
+.banner {
+  position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%);
+  font-size: calc(var(--u) * 64); font-weight: 900; white-space: nowrap; pointer-events: none;
+  -webkit-text-stroke: calc(var(--u) * 8) #0B1026; paint-order: stroke fill;
+  opacity: 0; transition: opacity .15s;
+}
+.banner.on { opacity: 1; }
+
+/* 적 머리 위 이름표: 다음 행동 예고 → HP 막대 → 보호막·상태 */
+.enemy-tag {
+  position: absolute; left: 0; top: 0; box-sizing: border-box; width: calc(var(--u) * 184);
+  padding: calc(var(--u) * 6); border-radius: calc(var(--u) * 12);
+  border: calc(var(--u) * 3) solid transparent; background: rgba(11, 16, 38, .74);
+  text-align: center; will-change: transform;
+}
+.enemy-tag.selected { border-color: #FFB45A; }
+.enemy-tap { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: transparent; pointer-events: auto; }
+
+.intent { font-size: calc(var(--u) * 24); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.intent.k-attack { color: #FFB8A8; }
+.intent.k-heavy { color: #FF6B5A; }
+.intent.k-defend { color: #9FD0FF; }
+.intent.k-blocked { color: #BFEFFF; }
+.intent.k-drain, .intent.k-burn, .intent.k-summon { color: #FFD98A; }
+
+.hpbar {
+  position: relative; height: calc(var(--u) * 24); margin-top: calc(var(--u) * 4); overflow: hidden;
+  border-radius: calc(var(--u) * 8); background: #1b2244; text-align: center;
+}
+.hpbar i { position: absolute; left: 0; top: 0; bottom: 0; background: #D9504C; transition: width .2s ease-out; }
+.hpbar b {
+  position: relative; display: block; font-size: calc(var(--u) * 19); line-height: calc(var(--u) * 24); font-weight: 800;
+  text-shadow: 0 0 calc(var(--u) * 4) #0B1026, 0 0 calc(var(--u) * 4) #0B1026; font-variant-numeric: tabular-nums;
+}
+.hpbar.hero { height: calc(var(--u) * 42); margin-top: 0; border-radius: calc(var(--u) * 12); }
+.hpbar.hero i { background: #3FBF6E; }
+.hpbar.hero b { font-size: calc(var(--u) * 26); line-height: calc(var(--u) * 42); }
+
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 4); margin-top: calc(var(--u) * 4); }
+.chips:empty { display: none; }
+.chip {
+  padding: calc(var(--u) * 1) calc(var(--u) * 7); border-radius: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 18); font-weight: 700; line-height: 1.35; white-space: nowrap; background: #2a3360;
+}
+.chip.shield { background: #2f5fb8; }
+.chip.st-shock { background: #8a7412; }
+.chip.st-burn { background: #b8501f; }
+.chip.st-freeze { background: #2f7fa8; }
+.chip.st-wet { background: #1f4fa8; }
+.chip.st-weaken { background: #6a4a8a; }
+.chip.st-drain { background: #7a5a1a; }
+
+/* 떠오르는 글자 */
+.floater {
+  position: absolute; white-space: nowrap; pointer-events: none;
+  font-size: calc(var(--u) * 30); font-weight: 800; color: #F4FAFF; font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: calc(var(--u) * 6) #0B1026; paint-order: stroke fill;
+}
+.floater.dmg { font-size: calc(var(--u) * 54); }
+.floater.dmg.big { font-size: calc(var(--u) * 72); color: #FFB45A; }
+.floater.dmg.to-hero { color: #FF8A7A; }
+.floater.dmg.burn { font-size: calc(var(--u) * 42); color: #FF9A4A; }
+.floater.dmg.blocked { font-size: calc(var(--u) * 42); color: #9FD0FF; }
+.floater.heal { font-size: calc(var(--u) * 44); color: #7CF0A0; }
+.floater.shield { color: #9FD0FF; }
+.floater.combo { font-size: calc(var(--u) * 36); color: #FFE07A; }
+.floater.aff { font-size: calc(var(--u) * 26); }
+.floater.aff.strong { color: #7CF0A0; }
+.floater.aff.weak { color: #B0B6D0; }
+
+/* ---------- 아래 40%: 조작부 ---------- */
+.hud {
+  position: absolute; left: 0; bottom: 0; width: 100%; height: 40%; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 16);
+  background: linear-gradient(#161d42, #0B1026); border-top: calc(var(--u) * 3) solid #2a3360;
+}
+.hero-row { flex: 0 0 auto; display: flex; align-items: center; gap: calc(var(--u) * 16); min-height: calc(var(--u) * 84); }
+.hero-box { flex: 1 1 0; min-width: 0; }
+.hero-box .chips { justify-content: flex-start; }
+.orbs { flex: 0 0 auto; display: flex; gap: calc(var(--u) * 10); }
+.orb {
+  width: calc(var(--u) * 46); height: calc(var(--u) * 46); box-sizing: border-box; border-radius: 50%;
+  border: calc(var(--u) * 4) solid #5a66a8; background: #141a3a;
+}
+.orb.on {
+  border-color: #cfe8ff; background: radial-gradient(circle at 35% 30%, #ffffff, #7fd0ff 45%, #3f8bff);
+  box-shadow: 0 0 calc(var(--u) * 14) #4d9bff;
+}
+
+.skills { flex: 1 1 0; min-height: 48px; display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 10); }
+.skill {
+  position: relative; min-height: 48px; min-width: 0; padding: calc(var(--u) * 16) calc(var(--u) * 4) calc(var(--u) * 4);
+  border-radius: calc(var(--u) * 14); border: calc(var(--u) * 3) solid var(--el);
+  background: #1b2248; box-shadow: inset 0 calc(var(--u) * 12) 0 var(--el);
+}
+/* 큰 기술은 원소 색으로 꽉 채워 기본 스킬과 구분한다 */
+.skill.big { background: var(--el); color: #121632; box-shadow: none; }
+.skill .name { display: block; font-size: calc(var(--u) * 24); font-weight: 800; line-height: 1.15; word-break: keep-all; }
+.skill .cost { position: absolute; left: calc(var(--u) * 8); top: calc(var(--u) * 16); display: flex; gap: calc(var(--u) * 3); }
+.skill.big .cost { top: calc(var(--u) * 8); }
+.skill .cost i {
+  width: calc(var(--u) * 13); height: calc(var(--u) * 13); border-radius: 50%;
+  background: #bfe6ff; border: calc(var(--u) * 2) solid #121632;
+}
+.skill .aff { position: absolute; right: calc(var(--u) * 7); top: calc(var(--u) * 10); font-size: calc(var(--u) * 22); font-weight: 900; line-height: 1; }
+.skill.big .aff { top: calc(var(--u) * 5); }
+.skill .aff.strong { color: #3DDC84; }
+.skill .aff.weak { color: #FF6B5A; }
+.skill.big .aff.strong { color: #0b5a2a; }
+.skill.big .aff.weak { color: #9a1010; }
+.skill .cd {
+  position: absolute; left: 50%; bottom: calc(var(--u) * 6); transform: translateX(-50%); display: none;
+  padding: calc(var(--u) * 2) calc(var(--u) * 12); border-radius: calc(var(--u) * 12);
+  background: #0B1026; color: #F4FAFF; font-size: calc(var(--u) * 21); font-weight: 800; white-space: nowrap;
+}
+.skill.cooling .cd { display: block; }
+.skill.cooling { filter: saturate(.35) brightness(.7); }
+.skill:disabled { opacity: .42; }
+.skill.cooling:disabled { opacity: 1; }
+.hud.busy .skill:disabled { opacity: .6; }
+
+.actions { flex: 0 0 auto; display: flex; gap: calc(var(--u) * 10); height: calc(var(--u) * 100); min-height: 48px; }
+.end-turn {
+  flex: 1 1 0; min-height: 48px; border: 0; border-radius: calc(var(--u) * 16);
+  background: #FFB45A; color: #1a1030 !important; font-size: calc(var(--u) * 32); font-weight: 800;
+}
+.end-turn:disabled { opacity: .45; }
+
+/* ---------- 승리·패배 창, 스테이지 고르기 ---------- */
+.result {
+  position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+  background: rgba(5, 8, 22, .74);
+}
+.result .panel {
+  width: calc(var(--u) * 610); box-sizing: border-box; padding: calc(var(--u) * 36); text-align: center;
+  border-radius: calc(var(--u) * 28); border: calc(var(--u) * 3) solid #3a4580; background: #141a3a;
+}
+.result .title { margin: 0; font-size: calc(var(--u) * 72); line-height: 1.2; }
+.result[data-mode="victory"] .title { color: #FFD25A; }
+.result[data-mode="defeat"] .title { color: #FF8A7A; }
+.result[data-mode="menu"] .title { font-size: calc(var(--u) * 48); }
+.result .sub { margin: calc(var(--u) * 12) 0 calc(var(--u) * 28); font-size: calc(var(--u) * 27); color: #c8d0f0; word-break: keep-all; }
+.result .main-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 14); }
+.result .btn {
+  min-height: 48px; min-width: 48px; padding: 0 calc(var(--u) * 28);
+  font-size: calc(var(--u) * 30); font-weight: 800;
+  border-radius: calc(var(--u) * 14); border: calc(var(--u) * 3) solid #5a66a8; background: #222a58;
+}
+.result .btn.primary { border-color: #FFB45A; background: #FFB45A; color: #1a1030; }
+.result .pick-label { margin: calc(var(--u) * 30) 0 calc(var(--u) * 12); font-size: calc(var(--u) * 24); color: #9aa4d0; }
+.result .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 12); }
+.result .btn.stage { padding: 0; }
+.result .btn.stage.current { border-color: #FFB45A; }
+
+.game-notice {
+  position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  padding: 24px; text-align: center; font-size: 16px; line-height: 1.6; background: #0B1026;
+}
