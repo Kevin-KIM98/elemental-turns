@@ -31,10 +31,9 @@
   position: absolute; left: calc(var(--u) * 12); right: calc(var(--u) * 12); top: calc(var(--u) * 12);
   display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
 }
-.stage-btn {
-  pointer-events: auto; min-height: 48px; padding: 0 calc(var(--u) * 22);
-  font-size: calc(var(--u) * 26); font-weight: 800;
-  border-radius: calc(var(--u) * 14); border: calc(var(--u) * 3) solid #5a66a8; background: rgba(20, 26, 58, .85);
+.stage-label {
+  padding: calc(var(--u) * 12) calc(var(--u) * 18); font-size: calc(var(--u) * 28); font-weight: 800;
+  border-radius: calc(var(--u) * 14); background: rgba(11, 16, 38, .6);
 }
 .turn-label {
   padding: calc(var(--u) * 12) calc(var(--u) * 18); font-size: calc(var(--u) * 28); font-weight: 800;
@@ -175,32 +174,6 @@
   font-size: calc(var(--u) * 30); font-weight: 800; letter-spacing: calc(var(--u) * -4);
 }
 .speed.on { border-color: #FFB45A; background: #4a3a1a; color: #FFB45A; }
-
-/* ---------- 승리·패배 창, 스테이지 고르기 ---------- */
-.result {
-  position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
-  background: rgba(5, 8, 22, .74);
-}
-.result .panel {
-  width: calc(var(--u) * 610); box-sizing: border-box; padding: calc(var(--u) * 36); text-align: center;
-  border-radius: calc(var(--u) * 28); border: calc(var(--u) * 3) solid #3a4580; background: #141a3a;
-}
-.result .title { margin: 0; font-size: calc(var(--u) * 72); line-height: 1.2; }
-.result[data-mode="victory"] .title { color: #FFD25A; }
-.result[data-mode="defeat"] .title { color: #FF8A7A; }
-.result[data-mode="menu"] .title { font-size: calc(var(--u) * 48); }
-.result .sub { margin: calc(var(--u) * 12) 0 calc(var(--u) * 28); font-size: calc(var(--u) * 27); color: #c8d0f0; word-break: keep-all; }
-.result .main-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 14); }
-.result .btn {
-  min-height: 48px; min-width: 48px; padding: 0 calc(var(--u) * 28);
-  font-size: calc(var(--u) * 30); font-weight: 800;
-  border-radius: calc(var(--u) * 14); border: calc(var(--u) * 3) solid #5a66a8; background: #222a58;
-}
-.result .btn.primary { border-color: #FFB45A; background: #FFB45A; color: #1a1030; }
-.result .pick-label { margin: calc(var(--u) * 30) 0 calc(var(--u) * 12); font-size: calc(var(--u) * 24); color: #9aa4d0; }
-.result .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 12); }
-.result .btn.stage { padding: 0; }
-.result .btn.stage.current { border-color: #FFB45A; }
 
 .game-notice {
   position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
