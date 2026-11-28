@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0B1026">
+<title>미리보기 — 타이틀·보상·패배·전체 클리어 (M4)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../src/ui/ui.css">
+<style>
+  html,body{margin:0;height:100%;background:#05070f;overflow:hidden;overscroll-behavior:none}
+  body{display:flex;align-items:center;justify-content:center}
+  #frame{position:relative;background:#0B1026;overflow:hidden;touch-action:manipulation;
+         width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9))}
+  @supports (height:100dvh){
+    #frame{width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9))}
+  }
+  #pick{position:fixed;left:0;top:0;z-index:99;display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:rgba(0,0,0,.6)}
+  #pick a{padding:6px 8px;border-radius:6px;background:#222a58;color:#fff;font:700 12px system-ui;text-decoration:none}
+</style>
+</head>
+<body>
+<!-- 새 화면 미리보기. 게임 본 화면과 저장을 건드리지 않는다.
+     주소 옵션: ?screen=title | title-save | title-confirm | title-nosave | reward | reward5 | defeat | clear, ?bar=0 (위의 고르기 줄 숨김) -->
+<div id="pick"></div>
+<div id="frame"></div>
+<script type="module">
+  import { loadData } from '../src/data.js';
+  import { createRunRules } from '../src/battle/run.js';
+  import { createTitle } from '../src/ui/title.js';
+  import { createReward } from '../src/ui/reward.js';
+  import { createOutcome } from '../src/ui/outcome.js';
+
+  const params = new URLSearchParams(location.search);
+  const which = params.get('screen') || 'title';
+  const root = document.getElementById('frame');
+  root.classList.add('game');
+  const setU = () => root.style.setProperty('--u', `${root.clientWidth / 720}px`);
+  setU();
+  new ResizeObserver(setU).observe(root);
+
+  const pick = document.getElementById('pick');
+  if (params.get('bar') === '0') pick.remove();
+  else {
+    for (const name of ['title', 'title-save', 'title-confirm', 'title-nosave', 'reward', 'reward5', 'defeat', 'clear']) {
+      const a = document.createElement('a');
+      a.href = `?screen=${name}`;
+      a.textContent = name;
+      pick.appendChild(a);
+    }
+  }
+
+  const data = await loadData();
+  const run = createRunRules(data);
+  const log = (text) => console.log('[미리보기]', text);
+
+  const title = createTitle(root, { onContinue: () => log('이어하기'), onNew: () => log('새로 시작') });
+  const reward = createReward(root, { onPick: (id) => log(`카드 선택: ${id}`) });
+  const outcome = createOutcome(root, { onRetry: () => log('다시 도전'), onTitle: () => log('타이틀로') });
+
+  // 보상 화면에 쓸 진행 상태(진짜 규칙으로 카드를 뽑는다)
+  function sample(stage, extra) {
+    const base = { ...run.newRun(Number(params.get('seed')) || 2026), stage, ...extra };
+    return run.afterVictory(base, { hp: base.hp, turns: 4 });
+  }
+
+  if (which === 'title') title.show({ save: null, canSave: true });
+  else if (which === 'title-save') title.show({ save: { stage: 4, hp: 85, maxHp: 135, phase: 'battle' }, canSave: true });
+  else if (which === 'title-nosave') title.show({ save: null, canSave: false });
+  else if (which === 'title-confirm') {
+    title.show({ save: { stage: 4, hp: 85, maxHp: 135, phase: 'battle' }, canSave: true });
+    root.querySelector('.title-buttons .btn:not(.primary)').click();
+  } else if (which === 'reward' || which === 'reward5') {
+    const r = which === 'reward5'
+      ? sample(5, { hp: 72, maxHp: 135, upgrades: { fire: 1, water: 2 } })
+      : sample(3, { hp: 85, upgrades: { fire: 1 } });
+    reward.show({ stage: r.stage, turns: r.lastTurns, hero: { hp: r.hp, maxHp: r.maxHp }, cards: run.rewardChoices(r) });
+  } else if (which === 'defeat') outcome.show({ mode: 'defeat', stage: 7, turns: 6, hp: 61, maxHp: 135 });
+  else if (which === 'clear') outcome.show({ mode: 'clear', stage: 10, totalTurns: 38 });
+  window.__ready = true;
+</script>
+</body>
+</html>
