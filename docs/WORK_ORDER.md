@@ -62,10 +62,10 @@ docs/progress.md를 읽고 지금 단계를 한 줄로 알려줘.
   - `data/skills.json`, `enemies.json`, `stages.json`, `rewards.json`
   - `src/battle/engine.js`: 전투 생성, 스킬 사용, 턴 종료, 적 턴, 승패 판정. 각 함수는 **결과 목록**(예: `{종류:'피해', 누가, 누구에게, 값, 배수 내역}`)을 돌려준다
   - `src/battle/ai.js`: 패턴 반복, 다음 행동 예고
-  - `tests/battle.test.mjs`: 설계서 15장의 규칙 항목마다 테스트 1개 이상(`node --test`)
+  - `tests/battle.test.mjs`: 설계서 15장의 규칙 항목마다 테스트 1개 이상(`node --test tests/*.test.mjs`)
 - **건드리지 않는 것**: `src/view/`, `src/ui/`
 - **완료 확인**
-  - [ ] `node --test tests/` 전부 통과
+  - [ ] `node --test tests/*.test.mjs` 전부 통과
   - [ ] 상성·조합·상태 효과·보호막·재사용 대기 테스트가 각각 있다
   - [ ] 같은 시드로 두 번 돌리면 결과가 같다
 - **커밋**: `m1: 전투 규칙과 테스트`

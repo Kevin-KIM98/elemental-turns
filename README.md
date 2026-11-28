@@ -17,6 +17,6 @@ python3 -m http.server 8000
 
 ## 테스트
 ```
-node --test tests/          # 전투 규칙 테스트 (M1부터)
-node tests/simulate.mjs     # 밸런스 시뮬레이션 (M6부터)
+node --test tests/*.test.mjs   # 전투 규칙 테스트
+node tests/simulate.mjs        # 밸런스 시뮬레이션 (M6부터)
 ```

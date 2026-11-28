@@ -26,7 +26,7 @@
 
 ## 실행·테스트
 - 실행: `python3 -m http.server 8000` 후 `http://localhost:8000/`
-- 규칙 테스트: `node --test tests/`
+- 규칙 테스트: `node --test tests/*.test.mjs`
 - 밸런스 시뮬레이션: `node tests/simulate.mjs`
 
 ## 금지
