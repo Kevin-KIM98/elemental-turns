@@ -1,0 +1,17 @@
+{
+  "_설명": "적 6종(설계서 5장). pattern을 처음부터 순서대로 반복한다. type: attack(공격, hits=횟수) / defend(보호막) / charge(힘 모으기) / burn(화상 걸기) / drain(에너지 방해) / summon(소환). immune: 왼쪽 상태 대신 오른쪽 상태가 걸린다.",
+  "enemies": {
+    "shade": { "name": "그림자 졸개", "hp": 30, "element": "none",
+      "pattern": [ { "type": "attack", "damage": 6 }, { "type": "attack", "damage": 6 }, { "type": "defend", "shield": 8 } ] },
+    "imp_fire": { "name": "화염 임프", "hp": 26, "element": "fire",
+      "pattern": [ { "type": "attack", "damage": 8 }, { "type": "burn", "turns": 2, "damage": 3 } ] },
+    "golem_ice": { "name": "얼음 골렘", "hp": 50, "element": "ice",
+      "pattern": [ { "type": "charge" }, { "type": "attack", "damage": 14, "heavy": true } ] },
+    "spirit_bolt": { "name": "번개 정령", "hp": 22, "element": "lightning",
+      "pattern": [ { "type": "attack", "damage": 5, "hits": 2 }, { "type": "attack", "damage": 5, "hits": 2 }, { "type": "drain", "energy": 1 } ] },
+    "turtle_rock": { "name": "바위 거북", "hp": 60, "element": "earth",
+      "pattern": [ { "type": "defend", "shield": 12 }, { "type": "attack", "damage": 7 } ] },
+    "shade_lord": { "name": "그림자 마왕", "hp": 160, "element": "none", "boss": true, "immune": { "freeze": "weaken" },
+      "pattern": [ { "type": "attack", "damage": 12 }, { "type": "attack", "damage": 12 }, { "type": "attack", "damage": 24, "heavy": true }, { "type": "summon", "enemy": "shade" } ] }
+  }
+}

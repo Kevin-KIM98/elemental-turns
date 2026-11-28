@@ -7,7 +7,7 @@
 - 진행 기록: [docs/progress.md](docs/progress.md)
 - GitHub 사용 가이드: [docs/GITHUB_GUIDE.md](docs/GITHUB_GUIDE.md)
 
-현재 상태: M0(저장소 세팅) — 바닥과 조명만 있는 빈 3D 무대가 열린다.
+현재 상태: M1(전투 규칙) 완료 — 화면은 아직 빈 3D 무대이고, 전투 규칙은 테스트로만 돌아간다.
 
 ## 실행
 ```

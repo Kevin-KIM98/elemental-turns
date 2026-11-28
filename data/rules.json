@@ -1,0 +1,27 @@
+{
+  "_설명": "전투 공통 숫자(설계서 4장). 스킬·적·스테이지·보상에 속하지 않는 값은 여기 둔다.",
+  "hero": { "hp": 120, "energy": 3, "shieldCap": 40, "element": "none" },
+  "maxEnemies": 3,
+  "enemyShieldCap": 40,
+  "shieldPerEnergy": 3,
+  "affinity": {
+    "_설명": "beats: 왼쪽 원소가 오른쪽 원소에 유리하다. 물 → 화염 → 얼음 → 땅 → 번개 → 물",
+    "beats": { "water": "fire", "fire": "ice", "ice": "earth", "earth": "lightning", "lightning": "water" },
+    "strong": 1.5,
+    "normal": 1.0,
+    "weak": 0.5
+  },
+  "statuses": {
+    "_설명": "상태 자체의 효과 값. 지속 턴과 확률은 상태를 거는 스킬·적 행동에 적는다.",
+    "shock": { "name": "감전", "damageTakenMult": 1.25 },
+    "burn": { "name": "화상" },
+    "freeze": { "name": "빙결" },
+    "wet": { "name": "젖음" },
+    "weaken": { "name": "약화", "damageDealtMult": 0.7 }
+  },
+  "combos": [
+    { "id": "wet_lightning", "status": "wet", "element": "lightning", "damageMult": 1.5, "removeStatus": true },
+    { "id": "freeze_earth", "status": "freeze", "element": "earth", "damageMult": 2.0, "removeStatus": true },
+    { "id": "wet_ice", "status": "wet", "element": "ice", "damageMult": 1.0, "guaranteeStatus": "freeze", "removeStatus": true }
+  ]
+}
