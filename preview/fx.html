@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0B1026">
+<title>미리보기 — 원소 연출 (M3)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../src/ui/ui.css">
+<style>
+  html,body{margin:0;height:100%;background:#05070f;overflow:hidden;overscroll-behavior:none}
+  body{display:flex;align-items:center;justify-content:center}
+  #frame{position:relative;background:#0B1026;overflow:hidden;touch-action:manipulation;
+         width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9))}
+  @supports (height:100dvh){
+    #frame{width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9))}
+  }
+  .fx-flash{position:absolute;inset:0;opacity:0;pointer-events:none;background:#d6e8ff}
+  .fx-panel{position:absolute;left:0;bottom:0;width:100%;height:40%;box-sizing:border-box;
+            display:flex;flex-direction:column;gap:calc(var(--u)*10);
+            padding:calc(var(--u)*14) calc(var(--u)*16) calc(var(--u)*16);
+            background:linear-gradient(#161d42,#0B1026);border-top:calc(var(--u)*3) solid #2a3360}
+  .fx-info{flex:0 0 auto;min-height:calc(var(--u)*84);font-size:calc(var(--u)*24);line-height:1.35;color:#c8d0f0}
+  .fx-info b{color:#F4FAFF}
+  .fx-opts{flex:0 0 auto;display:flex;gap:calc(var(--u)*10);height:calc(var(--u)*100);min-height:48px}
+  .fx-opts button{flex:1 1 0;min-height:48px;border-radius:calc(var(--u)*16);border:calc(var(--u)*3) solid #5a66a8;
+                  background:#222a58;font-size:calc(var(--u)*26);font-weight:800}
+  .fx-opts button.on{border-color:#FFB45A;color:#FFB45A}
+</style>
+</head>
+<body>
+<!-- 원소 연출만 골라 재생해 보는 페이지. 게임 본 화면(index.html)과 전투 규칙을 건드리지 않는다.
+     주소 옵션: ?n=3 (적 수 1~3), ?manual=1 (자동으로 시간이 흐르지 않게: 영상 캡처용) -->
+<div id="frame"></div>
+<script src="../vendor/three.min.js"></script>
+<script src="../vendor/three-bloom.js"></script>
+<script type="module">
+  import { createStage } from '../src/view/stage.js';
+  import { createActors } from '../src/view/actors.js';
+  import { createFxKit, MAX_PARTICLES, MAX_DEBRIS } from '../src/view/fx/common.js';
+  import { playSkillFx, playDeathFx } from '../src/view/fx/index.js';
+  import { ELEMENTS, ELEMENT_ORDER } from '../src/view/theme.js';
+  import { loadData } from '../src/data.js';
+
+  const params = new URLSearchParams(location.search);
+  const manual = params.get('manual') === '1';
+  const root = document.getElementById('frame');
+  root.classList.add('game');
+  const el = (tag, cls, parent, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  const wrap = el('div', 'stage-wrap', root);
+  const canvas = el('canvas', '', wrap);
+  const labels = el('div', 'labels', wrap);
+  labels.style.display = 'none'; // 연출만 보려고 이름표는 숨긴다
+  const flashEl = el('div', 'fx-flash', wrap);
+
+  const data = await loadData();
+  const stage = createStage(canvas, wrap, { bloom: params.get('bloom') !== '0', dimFloor: params.get('floor') !== 'bright' });
+  const kit = createFxKit(stage, { flashEl });
+  const actors = createActors({ stage, layer: labels, statusNames: {}, onPick() {} });
+
+  const TYPES = ['golem_ice', 'shade', 'imp_fire'];
+  let count = Math.max(1, Math.min(3, Number(params.get('n')) || 3));
+  let speed = 1;
+  let seed = 1;
+  let pending = []; // 맞는 순간 적을 번쩍이게 하려고 기억해 둔다
+
+  function setup() {
+    const defs = data.enemies.enemies;
+    const enemies = TYPES.slice(0, count).map((type, slot) => ({
+      id: `e${slot + 1}`, type, name: defs[type].name, element: defs[type].element,
+      hp: defs[type].hp, maxHp: defs[type].hp, shield: 0, statuses: {}, intent: null, slot, alive: true,
+    }));
+    actors.reset({ enemies });
+    kit.clearField();
+    pending = [];
+  }
+
+  // 스킬 연출 하나를 시작한다. 기본 스킬은 적 하나, 큰 기술은 적 전원이 대상이다
+  function play(skillId) {
+    const skill = data.skills.skills.find((s) => s.id === skillId);
+    const big = skill.kind === 'big';
+    const ids = big ? TYPES.slice(0, count).map((_, i) => `e${i + 1}`) : [count >= 2 ? 'e2' : 'e1']; // 기본 스킬은 가운데 적에게
+    seed += 1;
+    actors.pulse('hero');
+    const fx = playSkillFx(kit, { element: skill.element, big, hand: actors.handSpot(), targets: ids.map((id) => actors.spot(id)), seed });
+    ids.forEach((id, i) => pending.push({ at: kit.now + fx.hitAt[i], id }));
+    info.innerHTML = `<b>${skill.name}</b> · ${big ? '큰 기술' : '기본 스킬'} · 길이 ${fx.duration}초 · 명중 ${fx.hitAt.map((t) => t.toFixed(2)).join(', ')}초`;
+    return fx;
+  }
+
+  // 조작부
+  const panel = el('div', 'fx-panel', root);
+  const info = el('div', 'fx-info', panel, '스킬 버튼을 누르면 연출만 재생됩니다.');
+  for (const kind of ['big', 'basic']) {
+    const row = el('div', `skills ${kind}`, panel);
+    for (const element of ELEMENT_ORDER) {
+      const skill = data.skills.skills.find((s) => s.element === element && s.kind === kind);
+      const b = el('button', `skill ${kind}`, row);
+      b.type = 'button';
+      b.dataset.skill = skill.id;
+      b.style.setProperty('--el', ELEMENTS[element].css);
+      el('span', 'name', b, skill.name);
+      b.addEventListener('click', () => play(skill.id));
+    }
+  }
+  const opts = el('div', 'fx-opts', panel);
+  const countBtn = el('button', '', opts, `적 ${count}`);
+  const speedBtn = el('button', '', opts, '1배속');
+  const deathBtn = el('button', '', opts, '처치');
+  const clearBtn = el('button', '', opts, '치우기');
+  countBtn.addEventListener('click', () => { count = (count % 3) + 1; countBtn.textContent = `적 ${count}`; setup(); });
+  speedBtn.addEventListener('click', () => { speed = speed === 1 ? 2 : 1; speedBtn.textContent = `${speed}배속`; speedBtn.classList.toggle('on', speed === 2); });
+  deathBtn.addEventListener('click', () => { seed += 1; playDeathFx(kit, { spot: actors.spot('e1'), color: 0x2e2646, seed }); });
+  clearBtn.addEventListener('click', () => setup());
+
+  function resize() {
+    root.style.setProperty('--u', `${root.clientWidth / 720}px`);
+    stage.resize();
+    kit.resize();
+  }
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(root);
+  setup();
+
+  // 한 프레임: 연출 시계를 dt만큼 흘리고 그린다
+  let time = 0;
+  function frame(dt) {
+    kit.advance(dt * speed);
+    time += dt;
+    pending = pending.filter((p) => {
+      if (kit.now < p.at) return true;
+      actors.flash(p.id, 0.22);
+      return false;
+    });
+    actors.update(dt, time);
+    kit.update();
+    stage.render();
+  }
+
+  if (!manual) {
+    let last = performance.now();
+    const loop = (now) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      frame(dt);
+      stage.watchFps(dt);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  } else {
+    stage.render();
+  }
+
+  // 검수·영상 캡처용
+  window.__fx = {
+    play, frame, setup,
+    setCount(n) { count = n; setup(); },
+    stats: () => ({
+      particles: kit.stats.particles, debris: kit.stats.debris, maxParticles: MAX_PARTICLES, maxDebris: MAX_DEBRIS,
+      drawCalls: stage.drawCalls, bloom: stage.bloomOn,
+    }),
+  };
+</script>
+</body>
+</html>

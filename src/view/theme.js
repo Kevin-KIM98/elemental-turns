@@ -17,6 +17,8 @@ export const COLORS = {
   bg: 0x0b1026,
   floor: '#4a5380',
   grid: '#aab4e6',
+  floorDim: '#262d52',
+  gridDim: '#4a5488',
   hero: 0xdfe8ff,
   heroTrim: 0x2a3a78,
   ring: 0xffb45a,

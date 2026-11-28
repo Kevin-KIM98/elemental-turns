@@ -7,7 +7,7 @@
 - 진행 기록: [docs/progress.md](docs/progress.md)
 - GitHub 사용 가이드: [docs/GITHUB_GUIDE.md](docs/GITHUB_GUIDE.md)
 
-현재 상태: M2(전투 화면) — 도형 자리표시로 한 판을 끝까지 플레이할 수 있다. 플레이: https://kevin-kim98.github.io/elemental-turns/
+현재 상태: M3(원소 연출) — 스킬마다 3D 연출이 나온다. 캐릭터는 아직 도형 자리표시다. 플레이: https://kevin-kim98.github.io/elemental-turns/
 
 ## 실행
 ```

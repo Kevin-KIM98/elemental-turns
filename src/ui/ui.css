@@ -18,6 +18,14 @@
 .stage-wrap { position: absolute; left: 0; top: 0; width: 100%; height: 60%; overflow: hidden; }
 .stage-wrap canvas { width: 100%; height: 100%; display: block; }
 .labels, .floaters { position: absolute; inset: 0; pointer-events: none; }
+/* 큰 기술의 화면 번쩍임(연출 코드가 색과 세기를 정한다) */
+.fx-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+/* ?fps=1 옵션으로 켜는 프레임 수 표시 */
+.fps {
+  position: absolute; left: 50%; top: calc(var(--u) * 12); transform: translateX(-50%); pointer-events: none;
+  padding: calc(var(--u) * 6) calc(var(--u) * 14); border-radius: calc(var(--u) * 10);
+  background: rgba(11, 16, 38, .7); font-size: calc(var(--u) * 22); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 
 .topbar {
   position: absolute; left: calc(var(--u) * 12); right: calc(var(--u) * 12); top: calc(var(--u) * 12);
@@ -161,6 +169,12 @@
   background: #FFB45A; color: #1a1030 !important; font-size: calc(var(--u) * 32); font-weight: 800;
 }
 .end-turn:disabled { opacity: .45; }
+.speed {
+  flex: 0 0 auto; width: calc(var(--u) * 132); min-width: 48px; min-height: 48px;
+  border-radius: calc(var(--u) * 16); border: calc(var(--u) * 3) solid #5a66a8; background: #222a58;
+  font-size: calc(var(--u) * 30); font-weight: 800; letter-spacing: calc(var(--u) * -4);
+}
+.speed.on { border-color: #FFB45A; background: #4a3a1a; color: #FFB45A; }
 
 /* ---------- 승리·패배 창, 스테이지 고르기 ---------- */
 .result {

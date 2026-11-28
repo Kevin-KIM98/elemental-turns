@@ -2,13 +2,14 @@
 // 입력이 오면 전투 규칙을 부르고, 돌려받은 결과 목록을 재생기에 넘긴다.
 // 화면 코드에는 전투 상태의 "복사본"과 결과 목록만 넘긴다(화면이 HP를 바꿀 수 없다).
 //
-// 주소 옵션: ?stage=3 (시작 스테이지), ?seed=123 (같은 판 다시 보기), ?bloom=0 (블룸 끄기)
+// 주소 옵션: ?stage=3 (시작 스테이지), ?seed=123 (같은 판 다시 보기), ?bloom=0 (블룸 끄기), ?fps=1 (프레임 수 표시)
 
 import { loadData } from './data.js';
 import { createEngine } from './battle/engine.js';
 import { createStage } from './view/stage.js';
 import { createActors } from './view/actors.js';
 import { createTimeline } from './view/timeline.js';
+import { createFxKit } from './view/fx/common.js';
 import { createViewModel, diffModel } from './view/model.js';
 import { ELEMENT_ORDER } from './view/theme.js';
 import { createHud } from './ui/hud.js';
@@ -37,6 +38,7 @@ export async function startApp(root) {
 
   const wrap = el('div', 'stage-wrap', root);
   const canvas = el('canvas', '', wrap);
+  const flashEl = el('div', 'fx-flash', wrap);
   const labels = el('div', 'labels', wrap);
   const floaterLayer = el('div', 'floaters', wrap);
   const topbar = el('div', 'topbar', wrap);
@@ -44,6 +46,7 @@ export async function startApp(root) {
   stageButton.type = 'button';
   const turnLabel = el('div', 'turn-label', topbar, '1턴');
   const banner = el('div', 'banner', wrap);
+  const fpsLabel = params.get('fps') === '1' ? el('div', 'fps', wrap, '') : null;
 
   function fail(message, err) {
     el('div', 'game-notice', root, message);
@@ -60,7 +63,7 @@ export async function startApp(root) {
   }
   let stage;
   try {
-    stage = createStage(canvas, wrap, { bloom: params.get('bloom') !== '0' });
+    stage = createStage(canvas, wrap, { bloom: params.get('bloom') !== '0', dimFloor: true });
   } catch (err) {
     return fail('이 브라우저에서는 3D 화면을 열 수 없습니다.', err);
   }
@@ -79,10 +82,11 @@ export async function startApp(root) {
   let busy = false;
   let syncErrors = 0;
 
+  const kit = createFxKit(stage, { flashEl }); // 원소 연출 도구
   const actors = createActors({ stage, layer: labels, statusNames, onPick: pickTarget });
-  const hud = createHud(root, { data, onSkill: useSkill, onEndTurn: endTurn });
+  const hud = createHud(root, { data, onSkill: useSkill, onEndTurn: endTurn, onSpeed: (value) => timeline.setSpeed(value) });
   const result = createResult(root, { stageCount, onStart: startBattle });
-  const timeline = createTimeline({ getModel: () => vm, data, actors, hud, floaterLayer, banner });
+  const timeline = createTimeline({ getModel: () => vm, data, actors, hud, floaterLayer, banner, kit });
 
   // 전투 상태의 복사본 + 적마다의 다음 행동 예고
   function snapshot() {
@@ -125,6 +129,7 @@ export async function startApp(root) {
     targetId = engine.defaultTarget(battle);
     busy = false;
     result.hide();
+    kit.clearField(); // 지난 전투의 얼음 결정·바위 가시·균열을 치운다
     actors.reset(vm);
     hud.setBusy(false);
     refresh();
@@ -179,6 +184,11 @@ export async function startApp(root) {
     result.show({ mode: 'menu', stageId, turns: battle.turn });
   });
 
+  // 연출 중에 무대를 탭하면 지금 재생 중인 연출 하나를 건너뛴다(결과는 즉시 적용)
+  wrap.addEventListener('click', () => {
+    if (busy) timeline.skip();
+  });
+
   // PC 키보드: 1~5 기본 스킬, Shift+1~5 큰 기술, Tab 대상 변경, Enter 턴 종료
   window.addEventListener('keydown', (e) => {
     if (!battle || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -200,6 +210,7 @@ export async function startApp(root) {
   function resize() {
     root.style.setProperty('--u', `${root.clientWidth / BASE_W}px`);
     stage.resize();
+    kit.resize();
   }
   resize();
   if (window.ResizeObserver) new ResizeObserver(resize).observe(root);
@@ -210,14 +221,32 @@ export async function startApp(root) {
   let last = performance.now();
   let time = 0;
   let shownTurn = 0;
+  let lowSpecApplied = false;
+  let fpsTime = 0;
+  let fpsFrames = 0;
+  function showFps(dt) {
+    fpsTime += dt;
+    fpsFrames += 1;
+    if (fpsTime < 0.5) return;
+    fpsLabel.textContent = `${Math.round(fpsFrames / fpsTime)}fps · 그리기 ${stage.drawCalls} · 입자 ${kit.stats.particles}`;
+    fpsTime = 0;
+    fpsFrames = 0;
+  }
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     time += dt;
+    kit.advance(dt * timeline.speed); // 연출 시계(2배속이면 두 배로 흐른다)
     timeline.update(dt);
     actors.update(dt, time);
+    kit.update();
     stage.render();
     stage.watchFps(dt);
+    if (stage.lowSpec && !lowSpecApplied) {
+      lowSpecApplied = true;
+      kit.setLowSpec(true); // 저사양 모드: 타격 조명 그림자도 끈다
+    }
+    if (fpsLabel) showFps(dt);
     if (vm.turn !== shownTurn) {
       shownTurn = vm.turn;
       turnLabel.textContent = `${shownTurn}턴`;
@@ -235,7 +264,9 @@ export async function startApp(root) {
         turn: battle.turn, outcome: battle.outcome, energy: battle.hero.energy, heroHp: battle.hero.hp,
         enemies: engine.livingEnemies(battle).map((e) => ({ id: e.id, type: e.type, hp: e.hp })),
         drawCalls: stage.drawCalls, bloom: stage.bloomOn, lowSpec: stage.lowSpec,
-        resultOpen: result.open,
+        resultOpen: result.open, speed: timeline.speed, timeline: timeline.stats,
+        particles: kit.stats.particles, debris: kit.stats.debris, spikes: kit.stats.spikes, marks: kit.stats.marks, fxClock: kit.now,
+        shown: { heroHp: vm.hero.hp, enemies: vm.enemies.filter((e) => e.alive).map((e) => ({ id: e.id, hp: e.hp })) },
       };
     },
   };
