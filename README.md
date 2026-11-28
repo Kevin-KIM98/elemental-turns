@@ -7,7 +7,7 @@
 - 진행 기록: [docs/progress.md](docs/progress.md)
 - GitHub 사용 가이드: [docs/GITHUB_GUIDE.md](docs/GITHUB_GUIDE.md)
 
-현재 상태: M1(전투 규칙) 완료 — 화면은 아직 빈 3D 무대이고, 전투 규칙은 테스트로만 돌아간다.
+현재 상태: M2(전투 화면) — 도형 자리표시로 한 판을 끝까지 플레이할 수 있다. 플레이: https://kevin-kim98.github.io/elemental-turns/
 
 ## 실행
 ```
