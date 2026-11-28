@@ -1,0 +1,23 @@
+{
+  "_설명": "스킬 10종(설계서 4-4). cost=에너지, target=single(단일)/all(전체), cooldown=재사용 대기 턴, status.chance=확률(1=100%), heal·shield=자신에게.",
+  "skills": [
+    { "id": "lightning_basic", "name": "번개 화살", "element": "lightning", "kind": "basic", "cost": 1, "target": "single", "cooldown": 0, "damage": 14,
+      "status": { "id": "shock", "chance": 0.3, "turns": 2 } },
+    { "id": "lightning_big", "name": "낙뢰 폭풍", "element": "lightning", "kind": "big", "cost": 3, "target": "all", "cooldown": 3, "damage": 20,
+      "status": { "id": "shock", "chance": 1, "turns": 2 } },
+    { "id": "fire_basic", "name": "불덩이", "element": "fire", "kind": "basic", "cost": 1, "target": "single", "cooldown": 0, "damage": 12,
+      "status": { "id": "burn", "chance": 1, "turns": 3, "damage": 4 } },
+    { "id": "fire_big", "name": "불기둥", "element": "fire", "kind": "big", "cost": 3, "target": "all", "cooldown": 3, "damage": 16,
+      "status": { "id": "burn", "chance": 1, "turns": 3, "damage": 4 } },
+    { "id": "ice_basic", "name": "얼음 창", "element": "ice", "kind": "basic", "cost": 1, "target": "single", "cooldown": 0, "damage": 10,
+      "status": { "id": "freeze", "chance": 0.3, "turns": 1 } },
+    { "id": "ice_big", "name": "빙결 지대", "element": "ice", "kind": "big", "cost": 3, "target": "all", "cooldown": 3, "damage": 14,
+      "status": { "id": "freeze", "chance": 0.5, "turns": 1 } },
+    { "id": "water_basic", "name": "물방울 탄", "element": "water", "kind": "basic", "cost": 1, "target": "single", "cooldown": 0, "damage": 10, "heal": 6,
+      "status": { "id": "wet", "chance": 1, "turns": 2 } },
+    { "id": "water_big", "name": "물기둥", "element": "water", "kind": "big", "cost": 3, "target": "all", "cooldown": 3, "damage": 14, "heal": 12,
+      "status": { "id": "wet", "chance": 1, "turns": 2 } },
+    { "id": "earth_basic", "name": "바위 던지기", "element": "earth", "kind": "basic", "cost": 1, "target": "single", "cooldown": 0, "damage": 8, "shield": 10 },
+    { "id": "earth_big", "name": "대지 가시", "element": "earth", "kind": "big", "cost": 3, "target": "all", "cooldown": 3, "damage": 18, "shield": 20 }
+  ]
+}

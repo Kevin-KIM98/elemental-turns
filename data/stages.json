@@ -1,0 +1,15 @@
+{
+  "_설명": "스테이지 구성(설계서 7장). enemies는 왼쪽부터 서는 순서.",
+  "stages": [
+    { "id": 1, "enemies": ["shade"] },
+    { "id": 2, "enemies": ["shade", "shade"] },
+    { "id": 3, "enemies": ["shade", "imp_fire"] },
+    { "id": 4, "enemies": ["golem_ice", "shade"] },
+    { "id": 5, "enemies": ["spirit_bolt", "spirit_bolt", "shade"] },
+    { "id": 6, "enemies": ["turtle_rock", "imp_fire"] },
+    { "id": 7, "enemies": ["golem_ice", "spirit_bolt", "imp_fire"] },
+    { "id": 8, "enemies": ["turtle_rock", "turtle_rock", "shade"] },
+    { "id": 9, "enemies": ["golem_ice", "turtle_rock", "spirit_bolt"] },
+    { "id": 10, "enemies": ["shade_lord", "shade", "shade"] }
+  ]
+}
